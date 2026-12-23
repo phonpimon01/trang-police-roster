@@ -266,7 +266,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg-color);color:#1e293b;}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyjMQXoH5KRsjPjpjIxApHWw06oRFuTbpoXH8BCE-4AGbW2TraBw2aKPBnPM2TodlauJg/exec";
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyhWqSoA9_1e0As_YJuCNMRJoCi9JNreMGlRoUycr7MV1iizFCawR8hbAzAeXneDqdnPw/exec";
 const FETCH_TIMEOUT = 30000;
 const AVOID_WEEKEND_MAIN = ["พ.ต.ท.หญิง พัชรี", "พ.ต.ต.พรพิมล"];
 
@@ -332,7 +332,35 @@ function getSleepFromAssistants(a1,a2){
   if(SLEEP_PERSONS.indexOf(a2)!==-1) return a2;
   return a1;
 }
-function expandRank(fn){ return FULL_NAME_MAP[fn] || fn; }
+function stripRankToFirstName(name){
+  return String(name || "")
+    .trim()
+    .replace(/^(ว่าที่\s*)?(พ\.ต\.อ\.|พ\.ต\.ท\.|พ\.ต\.ต\.|ร\.ต\.อ\.|ร\.ต\.ท\.|ร\.ต\.ต\.|ด\.ต\.|จ\.ส\.ต\.|ส\.ต\.อ\.|ส\.ต\.ท\.|ส\.ต\.ต\.)\s*(หญิง\s*)?/, "")
+    .trim()
+    .split(/\s+/)[0] || "";
+}
+function expandRank(fn){
+  var raw = String(fn || "").trim();
+  if(!raw || raw.indexOf("-") === 0) return raw;
+  if(FULL_NAME_MAP[raw]) return FULL_NAME_MAP[raw];
+  // ถ้าเปลี่ยนยศในชีทเวรสำรอง/ตารางเวร แต่ยังไม่ตรงคีย์ใน FULL_NAME_MAP ให้จับคู่จากชื่อจริงแล้วคงยศใหม่ไว้
+  var targetFirst = stripRankToFirstName(raw);
+  if(targetFirst){
+    var keys = Object.keys(FULL_NAME_MAP);
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      if(stripRankToFirstName(k) === targetFirst){
+        var fullParts = String(FULL_NAME_MAP[k] || "").trim().split(/\s+/);
+        if(fullParts.length >= 2){
+          var surname = fullParts[fullParts.length - 1];
+          if(raw.indexOf(surname) === -1) return raw + " " + surname;
+        }
+        return raw;
+      }
+    }
+  }
+  return raw;
+}
 
 async function fetchWithRetry(url,opts={},retries=3,timeout=FETCH_TIMEOUT){
   for(let i=0;i<retries;i++){
