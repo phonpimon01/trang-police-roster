@@ -266,7 +266,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--bg-color);color:#1e293b;}
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyhWqSoA9_1e0As_YJuCNMRJoCi9JNreMGlRoUycr7MV1iizFCawR8hbAzAeXneDqdnPw/exec";
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz-ZxRjcAbswP3agC7XLo9f2wbg1VtquGG1qpT9nCn-vPwTV0698zC-r01-RsxmHkYIpw/exec";
 const FETCH_TIMEOUT = 30000;
 const AVOID_WEEKEND_MAIN = ["พ.ต.ท.หญิง พัชรี", "พ.ต.ต.พรพิมล"];
 
@@ -1027,20 +1027,13 @@ function renderPrevMonthInfo(data){
 }
 
 function getRankOnly(fn){
-  if(!fn) return "";
-  if(fn.startsWith("ว่าที่ พ.ต.ต.")) return "ว่าที่ พ.ต.ต.";
-  if(fn.startsWith("ว่าที่ ร.ต.ต.")) return "ว่าที่ ร.ต.ต.";
-  if(fn.startsWith("พ.ต.ท.หญิง")) return "พ.ต.ท.หญิง";
-  if(fn.startsWith("พ.ต.ต.หญิง")) return "พ.ต.ต.หญิง";
-  if(fn.startsWith("ด.ต.หญิง")) return "ด.ต.หญิง";
-  if(fn.startsWith("พ.ต.ท.")) return "พ.ต.ท.";
-  if(fn.startsWith("พ.ต.ต.")) return "พ.ต.ต.";
-  if(fn.startsWith("ร.ต.อ.")) return "ร.ต.อ.";
-  if(fn.startsWith("ร.ต.ท.")) return "ร.ต.ท.";
-  if(fn.startsWith("ร.ต.ต.")) return "ร.ต.ต.";
-  if(fn.startsWith("จ.ส.ต.")) return "จ.ส.ต.";
-  if(fn.startsWith("ด.ต.")) return "ด.ต.";
-  return fn.split(" ")[0];
+  var s = String(fn || "").trim();
+  if(!s) return "";
+  var m = s.match(/^(ว่าที่\s*)?(พ\.ต\.อ\.|พ\.ต\.ท\.|พ\.ต\.ต\.|ร\.ต\.อ\.|ร\.ต\.ท\.|ร\.ต\.ต\.|ด\.ต\.|จ\.ส\.ต\.|ส\.ต\.อ\.|ส\.ต\.ท\.|ส\.ต\.ต\.)(\s*หญิง)?/);
+  if(m){
+    return ((m[1] ? "ว่าที่ " : "") + m[2] + (m[3] ? "หญิง" : "")).trim();
+  }
+  return s.split(/\s+/)[0];
 }
 function sortByRank(names){
   return [...names].sort((a,b)=>{
@@ -1087,8 +1080,8 @@ function exportDailyPDF(){
         team2_p3 = "-";
       }
 
-      let rankOnly1=getRankOnly(row.main);
-      let rankOnly2=team2_p1.indexOf("-")===0 ? "ร.ต.อ." : getRankOnly(team2_p1);
+      let rankOnly1=getRankOnly(expandRank(row.main));
+      let rankOnly2=team2_p1.indexOf("-")===0 ? "ร.ต.อ." : getRankOnly(expandRank(team2_p1));
       html+=`<div class="page"><div class="content"><div class="header">การรายงานความพร้อมด้านการตรวจสถานที่เกิดเหตุ</div><div class="subheader">แบบการตรวจจำนวนและความพร้อมของเจ้าหน้าที่ตรวจสถานที่เกิดเหตุ</div><div class="field">หน่วยงาน <span class="dotted dotted-long">พิสูจน์หลักฐานจังหวัดตรัง</span></div><div class="date-time-line">ประจำวันที่ <span class="dotted dotted-date">${thaiDate}</span> เวลา <span class="dotted dotted-time">${toThaiDigits("๐๘.๐๐")}</span> น.</div><div class="team"><div class="team-title">ทีมชุดตรวจสถานที่เกิดเหตุ (ชุดที่ ${toThaiDigits(1)})</div><div class="team-list">${toThaiDigits(1)}. ${expandRank(team1[0])}<br>${toThaiDigits(2)}. ${expandRank(team1[1])}<br>${toThaiDigits(3)}. ${expandRank(team1[2])}</div></div><div class="team"><div class="team-title">ทีมชุดตรวจสถานที่เกิดเหตุ (ชุดที่ ${toThaiDigits(2)})</div><div class="team-list">${toThaiDigits(1)}. ${expandRank(team2_p1)}<br>${toThaiDigits(2)}. ${expandRank(team2_p2)}<br>${toThaiDigits(3)}. ${expandRank(team2_p3)}</div></div><div class="report"><div>ข้าพเจ้า <span class="dotted">${expandRank(row.main)}</span> ปฏิบัติหน้าที่เวรตรวจสถานที่เกิดเหตุ ขอรายงาน ดังนี้</div><div class="report-list">${toThaiDigits(1)}. ตรวจความพร้อมกำลังพล เครื่องแต่งกาย (ชุดปฏิบัติการฯ) และทรงผม<br>${toThaiDigits(2)}. ตรวจความพร้อมเครื่องมือ/อุปกรณ์กระเป๋าตรวจสถานที่เกิดเหตุ และยานพาหนะ<br>${toThaiDigits(3)}. ตรวจความพร้อมอุปกรณ์ป้องกันการแพร่ระบาดของเชื้อไวรัส โควิด-${toThaiDigits(19)} เช่นหน้ากากอนามัย เจลล้างมือ แอลกอฮอล์ เป็นต้น</div><div style="margin-left:14pt; margin-top:6pt;">ผลการดำเนินการ เครื่องแต่งกาย ทรงผมเป็นไปด้วยความเรียบร้อย เจ้าหน้าที่ชุดตรวจฯ เข้าใจและรับทราบการปฏิบัติหน้าที่การตรวจสถานที่เกิดเหตุ</div><div style="margin-top:8pt;">จึงเรียนมาเพื่อโปรดทราบ</div></div><div class="signature">ลงชื่อ ${rankOnly1} <span class="sig-line"></span> หัวหน้าทีมตรวจสถานที่เกิดเหตุ (ชุดที่ ${toThaiDigits(1)})<br>ลงชื่อ ${rankOnly2} <span class="sig-line"></span> หัวหน้าทีมตรวจสถานที่เกิดเหตุ (ชุดที่ ${toThaiDigits(2)})<br>ลงชื่อ พ.ต.อ. <span class="sig-line"></span> ผู้ควบคุมชุดปฏิบัติการ</div></div></div>`;
     });
     html+=`</body></html>`;
